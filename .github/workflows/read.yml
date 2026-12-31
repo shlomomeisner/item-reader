@@ -1,0 +1,26 @@
+name: Read
+on:
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency:
+  group: read
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: (sudo apt-get update -q && sudo apt-get install -y -q libgl1 libegl1 libglib2.0-0) || true; pip install -q pillow mediapipe==0.10.21
+      - run: python run.py work
+        env:
+          REMOTE: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}
+      - if: always()
+        run: |
+          cd work/send && git init -q -b data && git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A && git commit -qm "Update" && git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" data
